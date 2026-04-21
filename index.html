@@ -1,0 +1,937 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>UEFA Champions League 2025–26 · Win Probability Tracker</title>
+  <style>
+    :root {
+      --bg: #07091A;
+      --surface: #0E1428;
+      --surface2: #162040;
+      --border: #1E3060;
+      --gold: #C9A227;
+      --gold-light: #F0C040;
+      --muted: #6B7A99;
+      --text: #E8ECF4;
+      --green: #10B981;
+      --red: #EF4444;
+      --blue: #3B82F6;
+    }
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+      line-height: 1.5;
+      min-height: 100vh;
+    }
+
+    /* ── HEADER ── */
+    header {
+      background: linear-gradient(135deg, #040820 0%, #0B1650 50%, #040820 100%);
+      border-bottom: 2px solid rgba(201,162,39,0.4);
+      padding: 14px 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      backdrop-filter: blur(8px);
+    }
+    .header-left { display: flex; align-items: center; gap: 14px; }
+    .ucl-logo {
+      width: 52px; height: 52px; flex-shrink: 0;
+    }
+    .header-title h1 { font-size: 1.2rem; font-weight: 700; letter-spacing: -0.3px; }
+    .header-title p { font-size: 0.72rem; color: var(--gold); text-transform: uppercase; letter-spacing: 1.5px; }
+    .header-right { display: flex; align-items: center; gap: 10px; }
+    .live-dot {
+      background: rgba(239,68,68,0.15);
+      border: 1px solid rgba(239,68,68,0.4);
+      color: #EF4444;
+      padding: 4px 10px;
+      border-radius: 20px;
+      font-size: 0.72rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      animation: pulse 2s infinite;
+    }
+    @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.5} }
+    .stage-pill-header {
+      background: linear-gradient(135deg, var(--gold), var(--gold-light));
+      color: #07091A;
+      padding: 5px 14px;
+      border-radius: 20px;
+      font-size: 0.78rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    /* ── TABS ── */
+    .tabs {
+      display: flex;
+      gap: 4px;
+      padding: 10px 24px;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+    }
+    .tab {
+      padding: 7px 16px;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 0.85rem;
+      color: var(--muted);
+      background: none;
+      border: none;
+      transition: all 0.15s;
+      font-family: inherit;
+    }
+    .tab:hover { color: var(--text); background: var(--surface2); }
+    .tab.active { color: var(--gold); background: rgba(201,162,39,0.1); border: 1px solid rgba(201,162,39,0.25); }
+
+    /* ── LAYOUT ── */
+    .main { max-width: 1300px; margin: 0 auto; padding: 24px; }
+    .section-header { display: flex; align-items: flex-start; justify-content: space-between; margin-bottom: 18px; gap: 16px; flex-wrap: wrap; }
+    .section-title { font-size: 1rem; font-weight: 700; }
+    .section-sub { font-size: 0.78rem; color: var(--muted); margin-top: 2px; }
+
+    /* ── TEAM CARDS ── */
+    .teams-grid { display: flex; flex-direction: column; gap: 6px; }
+    .divider-label {
+      text-align: center;
+      color: var(--muted);
+      font-size: 0.72rem;
+      padding: 10px 0 6px;
+      text-transform: uppercase;
+      letter-spacing: 1.5px;
+    }
+    .team-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 14px;
+      display: grid;
+      grid-template-columns: 44px 1fr auto;
+      align-items: center;
+      gap: 12px;
+      transition: border-color 0.15s, background 0.15s;
+    }
+    .team-card:hover { border-color: rgba(201,162,39,0.5); background: var(--surface2); }
+    .team-card.eliminated { opacity: 0.42; }
+    .team-card.eliminated:hover { opacity: 0.7; }
+
+    .team-logo-wrap { position: relative; width: 40px; height: 40px; flex-shrink: 0; }
+    .team-logo {
+      width: 40px; height: 40px; border-radius: 6px;
+      object-fit: contain; background: #fff; padding: 2px;
+    }
+    .logo-badge {
+      width: 40px; height: 40px; border-radius: 6px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 0.65rem; font-weight: 800; letter-spacing: -0.5px;
+      position: absolute; top: 0; left: 0;
+    }
+    .rank-num {
+      position: absolute; top: -5px; left: -5px;
+      background: var(--surface2); border: 1px solid var(--border);
+      color: var(--muted); font-size: 0.6rem; font-weight: 700;
+      width: 16px; height: 16px; border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      z-index: 1;
+    }
+
+    .team-info h3 { font-size: 0.92rem; font-weight: 600; line-height: 1.2; }
+    .team-meta { display: flex; align-items: center; gap: 6px; margin-top: 2px; flex-wrap: wrap; }
+    .team-flag { font-size: 0.8rem; }
+    .team-country { font-size: 0.72rem; color: var(--muted); }
+
+    .stage-tag {
+      padding: 2px 7px; border-radius: 8px;
+      font-size: 0.67rem; font-weight: 700;
+    }
+    .tag-sf   { background: rgba(201,162,39,0.18); color: var(--gold); }
+    .tag-qf   { background: rgba(59,130,246,0.18); color: #93C5FD; }
+    .tag-r16  { background: rgba(139,92,246,0.18); color: #C4B5FD; }
+    .tag-po   { background: rgba(75,85,99,0.25); color: #9CA3AF; }
+    .tag-lp   { background: rgba(55,65,81,0.25); color: #6B7280; }
+
+    .prob-history-row {
+      display: flex; gap: 10px; margin-top: 5px; flex-wrap: nowrap; overflow-x: auto;
+    }
+    .ph-item { display: flex; flex-direction: column; align-items: center; gap: 1px; min-width: 42px; }
+    .ph-label { font-size: 0.6rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.5px; }
+    .ph-val { font-size: 0.8rem; font-weight: 700; }
+
+    .prob-col { display: flex; flex-direction: column; align-items: flex-end; gap: 5px; min-width: 90px; }
+    .prob-num { font-size: 1.05rem; font-weight: 800; }
+    .prob-bar-bg { width: 90px; height: 5px; background: var(--surface2); border-radius: 3px; overflow: hidden; }
+    .prob-bar-fill { height: 100%; border-radius: 3px; transition: width 0.6s ease; }
+
+    /* ── BRACKET ── */
+    .bracket-scroll { overflow-x: auto; }
+    .bracket-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 280px);
+      gap: 32px;
+      min-width: 920px;
+      align-items: start;
+      padding-bottom: 16px;
+    }
+    .b-round h3 {
+      text-align: center; font-size: 0.7rem; text-transform: uppercase;
+      color: var(--muted); letter-spacing: 1.5px; margin-bottom: 12px;
+    }
+    .b-matches { display: flex; flex-direction: column; gap: 8px; }
+    .b-match {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 10px; overflow: hidden;
+    }
+    .b-team {
+      padding: 9px 12px; display: flex; align-items: center; gap: 8px;
+      font-size: 0.83rem; transition: background 0.15s;
+    }
+    .b-team.winner { background: rgba(201,162,39,0.1); font-weight: 700; color: var(--gold-light); }
+    .b-team.loser { opacity: 0.4; }
+    .b-team.tbd { color: var(--muted); font-style: italic; }
+    .b-score { margin-left: auto; font-size: 0.75rem; color: var(--muted); font-weight: 600; }
+    .b-divider { height: 1px; background: var(--border); }
+    .b-logo { width: 22px; height: 22px; object-fit: contain; background: #fff; border-radius: 3px; padding: 1px; flex-shrink: 0; }
+    .b-logo-badge { width: 22px; height: 22px; border-radius: 3px; font-size: 0.5rem; font-weight: 800; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+    .b-pending { border-color: rgba(201,162,39,0.4); }
+
+    /* ── HISTORY TABLE ── */
+    .hist-table { width: 100%; border-collapse: collapse; background: var(--surface); border-radius: 12px; overflow: hidden; border: 1px solid var(--border); }
+    .hist-table th { padding: 10px 14px; text-align: center; font-size: 0.72rem; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: 0.8px; background: var(--surface2); white-space: nowrap; }
+    .hist-table th:first-child { text-align: left; }
+    .hist-table td { padding: 8px 14px; text-align: center; font-size: 0.83rem; border-bottom: 1px solid var(--border); vertical-align: middle; }
+    .hist-table td:first-child { text-align: left; }
+    .hist-table tr:last-child td { border-bottom: none; }
+    .hist-table tr.elim td { opacity: 0.5; }
+    .hist-team-cell { display: flex; align-items: center; gap: 9px; }
+
+    /* ── SUMMARY CARDS ── */
+    .summary-bar {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 12px; margin-bottom: 24px;
+    }
+    .sum-card {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 10px; padding: 14px 16px;
+    }
+    .sum-card-label { font-size: 0.72rem; color: var(--muted); text-transform: uppercase; letter-spacing: 1px; }
+    .sum-card-val { font-size: 1.4rem; font-weight: 800; margin-top: 4px; }
+    .sum-card-sub { font-size: 0.78rem; color: var(--muted); margin-top: 2px; }
+
+    /* ── FINALIST SPOTLIGHT ── */
+    .sf-spotlight {
+      display: grid; grid-template-columns: 1fr 1fr;
+      gap: 12px; margin-bottom: 20px;
+    }
+    .sf-card {
+      background: var(--surface); border: 1px solid rgba(201,162,39,0.3);
+      border-radius: 12px; padding: 16px 18px;
+      display: flex; align-items: center; gap: 14px;
+    }
+    .sf-logo { width: 52px; height: 52px; object-fit: contain; background: #fff; border-radius: 8px; padding: 3px; }
+    .sf-logo-badge { width: 52px; height: 52px; border-radius: 8px; display: flex; align-items: center; justify-content: center; font-size: 0.75rem; font-weight: 900; flex-shrink: 0; }
+    .sf-info h2 { font-size: 1rem; font-weight: 700; }
+    .sf-info p { font-size: 0.78rem; color: var(--muted); }
+    .sf-prob { font-size: 2rem; font-weight: 900; color: var(--gold); margin-left: auto; flex-shrink: 0; }
+
+    @media (max-width: 700px) {
+      header { flex-wrap: wrap; gap: 10px; }
+      .sf-spotlight { grid-template-columns: 1fr; }
+      .summary-bar { grid-template-columns: 1fr 1fr; }
+      .team-card { grid-template-columns: 44px 1fr; }
+      .prob-col { display: none; }
+      .prob-history-row .ph-item:nth-child(n+4) { display: none; }
+    }
+
+    .disclaimer {
+      margin-top: 32px; padding: 12px 16px;
+      background: rgba(107,122,153,0.1); border: 1px solid var(--border);
+      border-radius: 8px; font-size: 0.75rem; color: var(--muted); text-align: center;
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="header-left">
+    <!-- UCL Star Ball -->
+    <svg class="ucl-logo" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <radialGradient id="bg" cx="40%" cy="35%">
+          <stop offset="0%" stop-color="#1B3FA0"/>
+          <stop offset="100%" stop-color="#050C30"/>
+        </radialGradient>
+      </defs>
+      <circle cx="50" cy="50" r="49" fill="url(#bg)"/>
+      <circle cx="50" cy="50" r="49" fill="none" stroke="#C9A227" stroke-width="1.5"/>
+      <!-- Stars ring -->
+      <g fill="#C9A227" font-size="9" text-anchor="middle" font-family="Arial">
+        <text x="50" y="18">★</text>
+        <text x="67" y="24">★</text>
+        <text x="75" y="40">★</text>
+        <text x="67" y="56">★</text>
+        <text x="50" y="62">★</text>
+        <text x="33" y="56">★</text>
+        <text x="25" y="40">★</text>
+        <text x="33" y="24">★</text>
+      </g>
+      <text x="50" y="76" text-anchor="middle" fill="white" font-size="7.5" font-weight="bold" font-family="Arial" letter-spacing="1">CHAMPIONS</text>
+      <text x="50" y="86" text-anchor="middle" fill="white" font-size="7.5" font-weight="bold" font-family="Arial" letter-spacing="1">LEAGUE</text>
+    </svg>
+    <div class="header-title">
+      <h1>Champions League 2025–26</h1>
+      <p>Win Probability Tracker</p>
+    </div>
+  </div>
+  <div class="header-right">
+    <span class="live-dot">● Live</span>
+    <span class="stage-pill-header">Semi-Finals</span>
+  </div>
+</header>
+
+<div class="tabs">
+  <button class="tab active" id="tab-btn-rankings" onclick="showTab('rankings',this)">📊 Rankings</button>
+  <button class="tab" id="tab-btn-bracket" onclick="showTab('bracket',this)">🏆 Bracket</button>
+  <button class="tab" id="tab-btn-history" onclick="showTab('history',this)">📈 Stage History</button>
+</div>
+
+<div class="main">
+
+  <!-- RANKINGS TAB -->
+  <div id="pane-rankings">
+    <div class="summary-bar">
+      <div class="sum-card">
+        <div class="sum-card-label">Current Stage</div>
+        <div class="sum-card-val" style="color:var(--gold)">Semi-Finals</div>
+        <div class="sum-card-sub">1st Legs Played · Apr 2026</div>
+      </div>
+      <div class="sum-card">
+        <div class="sum-card-label">Teams Remaining</div>
+        <div class="sum-card-val">4</div>
+        <div class="sum-card-sub">of 36 that started</div>
+      </div>
+      <div class="sum-card">
+        <div class="sum-card-label">Favourites</div>
+        <div class="sum-card-val" style="color:#C9A227">Real Madrid</div>
+        <div class="sum-card-sub">34.1% to lift the trophy</div>
+      </div>
+      <div class="sum-card">
+        <div class="sum-card-label">Biggest Surprise</div>
+        <div class="sum-card-val" style="color:#93C5FD">Atlético</div>
+        <div class="sum-card-sub">Started at 3.8%, now 15.4%</div>
+      </div>
+    </div>
+
+    <div style="margin-bottom:20px">
+      <div class="section-title" style="margin-bottom:12px">Semi-Finalists</div>
+      <div id="sf-spotlight-container"></div>
+    </div>
+
+    <div class="section-header">
+      <div>
+        <div class="section-title">All 36 Teams — Win Probability</div>
+        <div class="section-sub">Sorted by current probability · Updated after Quarter-Finals</div>
+      </div>
+    </div>
+    <div class="teams-grid" id="teams-list"></div>
+    <div class="disclaimer">
+      ⚠️ Probabilities are model estimates based on team form, squad depth, and historical tournament data.
+      Current SF probabilities reflect 1st leg results. Data as of 21 Apr 2026.
+    </div>
+  </div>
+
+  <!-- BRACKET TAB -->
+  <div id="pane-bracket" style="display:none">
+    <div class="section-header">
+      <div>
+        <div class="section-title">Knockout Bracket</div>
+        <div class="section-sub">Round of 16 → Semi-Finals (ongoing)</div>
+      </div>
+    </div>
+    <div class="bracket-scroll">
+      <div class="bracket-grid" id="bracket-view"></div>
+    </div>
+  </div>
+
+  <!-- HISTORY TAB -->
+  <div id="pane-history" style="display:none">
+    <div class="section-header">
+      <div>
+        <div class="section-title">Probability Evolution by Stage</div>
+        <div class="section-sub">How each team's title chances evolved from start to elimination (or present)</div>
+      </div>
+    </div>
+    <div style="overflow-x:auto">
+      <table class="hist-table" id="history-view"></table>
+    </div>
+    <div class="disclaimer" style="margin-top:16px">
+      ✗ = Eliminated at this stage. — = Stage not yet reached. Probabilities shown are % chance of winning the tournament.
+    </div>
+  </div>
+
+</div>
+
+<script>
+// =====================================================================
+// DATA
+// =====================================================================
+const teams = [
+  // ── SEMI-FINALISTS ──
+  {
+    id:'real-madrid', name:'Real Madrid', abbr:'RMA', country:'Spain', flag:'🇪🇸',
+    espnId:86, color:'#1A56A0', textColor:'#FEBE10',
+    status:'active', eliminatedAt:null,
+    probs:{ start:18.2, league:20.8, r16:23.1, qf:26.3, sf:34.1 },
+    leaguePos:1, leaguePts:22,
+    sfOpponent:'PSG', sfScore:'1–0 (1st leg)'
+  },
+  {
+    id:'psg', name:'Paris Saint-Germain', abbr:'PSG', country:'France', flag:'🇫🇷',
+    espnId:160, color:'#003D8F', textColor:'#DA291C',
+    status:'active', eliminatedAt:null,
+    probs:{ start:7.8, league:9.2, r16:10.5, qf:13.2, sf:28.1 },
+    leaguePos:4, leaguePts:18,
+    sfOpponent:'Real Madrid', sfScore:'0–1 (1st leg)'
+  },
+  {
+    id:'arsenal', name:'Arsenal', abbr:'ARS', country:'England', flag:'🏴󠁧󠁢󠁥󠁮󠁧󠁿',
+    espnId:359, color:'#EF0107', textColor:'#FFFFFF',
+    status:'active', eliminatedAt:null,
+    probs:{ start:10.1, league:11.5, r16:13.8, qf:16.2, sf:22.4 },
+    leaguePos:2, leaguePts:21,
+    sfOpponent:'Atlético Madrid', sfScore:'2–1 (1st leg)'
+  },
+  {
+    id:'atletico', name:'Atlético Madrid', abbr:'ATM', country:'Spain', flag:'🇪🇸',
+    espnId:1068, color:'#CE3524', textColor:'#FFFFFF',
+    status:'active', eliminatedAt:null,
+    probs:{ start:3.8, league:4.1, r16:7.2, qf:11.5, sf:15.4 },
+    leaguePos:18, leaguePts:10,
+    sfOpponent:'Arsenal', sfScore:'1–2 (1st leg)'
+  },
+
+  // ── QUARTER-FINAL EXITS ──
+  {
+    id:'liverpool', name:'Liverpool', abbr:'LIV', country:'England', flag:'🏴󠁧󠁢󠁥󠁮󠁧󠁿',
+    espnId:364, color:'#C8102E', textColor:'#FFFFFF',
+    status:'eliminated', eliminatedAt:'QF',
+    probs:{ start:8.3, league:9.1, r16:10.3, qf:0 },
+    leaguePos:5, leaguePts:17
+  },
+  {
+    id:'man-city', name:'Manchester City', abbr:'MCI', country:'England', flag:'🏴󠁧󠁢󠁥󠁮󠁧󠁿',
+    espnId:382, color:'#6CABDD', textColor:'#FFFFFF',
+    status:'eliminated', eliminatedAt:'QF',
+    probs:{ start:12.4, league:11.8, r16:13.0, qf:0 },
+    leaguePos:7, leaguePts:16
+  },
+  {
+    id:'inter', name:'Inter Milan', abbr:'INT', country:'Italy', flag:'🇮🇹',
+    espnId:110, color:'#003DA5', textColor:'#FFFFFF',
+    status:'eliminated', eliminatedAt:'QF',
+    probs:{ start:5.2, league:5.8, r16:7.0, qf:0 },
+    leaguePos:3, leaguePts:19
+  },
+  {
+    id:'bayern', name:'Bayern Munich', abbr:'BAY', country:'Germany', flag:'🇩🇪',
+    espnId:132, color:'#DC052D', textColor:'#FFFFFF',
+    status:'eliminated', eliminatedAt:'QF',
+    probs:{ start:9.1, league:10.2, r16:11.8, qf:0 },
+    leaguePos:6, leaguePts:17
+  },
+
+  // ── ROUND OF 16 EXITS ──
+  {
+    id:'barcelona', name:'FC Barcelona', abbr:'BAR', country:'Spain', flag:'🇪🇸',
+    espnId:83, color:'#A50044', textColor:'#004D98',
+    status:'eliminated', eliminatedAt:'R16',
+    probs:{ start:6.1, league:5.5, r16:0 },
+    leaguePos:9, leaguePts:14
+  },
+  {
+    id:'chelsea', name:'Chelsea', abbr:'CHE', country:'England', flag:'🏴󠁧󠁢󠁥󠁮󠁧󠁿',
+    espnId:363, color:'#034694', textColor:'#FFFFFF',
+    status:'eliminated', eliminatedAt:'R16',
+    probs:{ start:3.5, league:4.2, r16:0 },
+    leaguePos:8, leaguePts:15
+  },
+  {
+    id:'leverkusen', name:'Bayer Leverkusen', abbr:'LEV', country:'Germany', flag:'🇩🇪',
+    espnId:140, color:'#E32221', textColor:'#000000',
+    status:'eliminated', eliminatedAt:'R16',
+    probs:{ start:3.2, league:4.0, r16:0 },
+    leaguePos:10, leaguePts:14
+  },
+  {
+    id:'dortmund', name:'Borussia Dortmund', abbr:'BVB', country:'Germany', flag:'🇩🇪',
+    espnId:124, color:'#FDE100', textColor:'#000000',
+    status:'eliminated', eliminatedAt:'R16',
+    probs:{ start:2.1, league:2.8, r16:0 },
+    leaguePos:12, leaguePts:12
+  },
+  {
+    id:'benfica', name:'Benfica', abbr:'SLB', country:'Portugal', flag:'🇵🇹',
+    espnId:152, color:'#E30613', textColor:'#FFFFFF',
+    status:'eliminated', eliminatedAt:'R16',
+    probs:{ start:1.8, league:2.1, r16:0 },
+    leaguePos:13, leaguePts:12
+  },
+  {
+    id:'juventus', name:'Juventus', abbr:'JUV', country:'Italy', flag:'🇮🇹',
+    espnId:111, color:'#1A1A1A', textColor:'#FFFFFF',
+    status:'eliminated', eliminatedAt:'R16',
+    probs:{ start:2.4, league:2.7, r16:0 },
+    leaguePos:11, leaguePts:13
+  },
+  {
+    id:'ajax', name:'Ajax', abbr:'AJX', country:'Netherlands', flag:'🇳🇱',
+    espnId:169, color:'#CC0000', textColor:'#FFFFFF',
+    status:'eliminated', eliminatedAt:'R16',
+    probs:{ start:1.2, league:2.5, r16:0 },
+    leaguePos:15, leaguePts:11
+  },
+  {
+    id:'feyenoord', name:'Feyenoord', abbr:'FEY', country:'Netherlands', flag:'🇳🇱',
+    espnId:168, color:'#CC0000', textColor:'#FFFFFF',
+    status:'eliminated', eliminatedAt:'R16',
+    probs:{ start:1.0, league:1.8, r16:0 },
+    leaguePos:16, leaguePts:10
+  },
+
+  // ── PLAYOFF ROUND EXITS ──
+  {
+    id:'ac-milan', name:'AC Milan', abbr:'MIL', country:'Italy', flag:'🇮🇹',
+    espnId:103, color:'#FB090B', textColor:'#000000',
+    status:'eliminated', eliminatedAt:'Playoff',
+    probs:{ start:2.5, league:2.2 },
+    leaguePos:17, leaguePts:10
+  },
+  {
+    id:'porto', name:'FC Porto', abbr:'POR', country:'Portugal', flag:'🇵🇹',
+    espnId:181, color:'#003087', textColor:'#FFFFFF',
+    status:'eliminated', eliminatedAt:'Playoff',
+    probs:{ start:1.2, league:1.5 },
+    leaguePos:20, leaguePts:9
+  },
+  {
+    id:'sporting', name:'Sporting CP', abbr:'SCP', country:'Portugal', flag:'🇵🇹',
+    espnId:245, color:'#006600', textColor:'#FFFFFF',
+    status:'eliminated', eliminatedAt:'Playoff',
+    probs:{ start:0.8, league:1.2 },
+    leaguePos:22, leaguePts:8
+  },
+  {
+    id:'celtic', name:'Celtic', abbr:'CEL', country:'Scotland', flag:'🏴󠁧󠁢󠁳󠁣󠁴󠁿',
+    espnId:398, color:'#169B41', textColor:'#FFFFFF',
+    status:'eliminated', eliminatedAt:'Playoff',
+    probs:{ start:0.3, league:0.8 },
+    leaguePos:19, leaguePts:9
+  },
+  {
+    id:'monaco', name:'AS Monaco', abbr:'MON', country:'France', flag:'🇫🇷',
+    espnId:null, color:'#E52333', textColor:'#FFFFFF',
+    status:'eliminated', eliminatedAt:'Playoff',
+    probs:{ start:0.7, league:1.0 },
+    leaguePos:21, leaguePts:9
+  },
+  {
+    id:'galatasaray', name:'Galatasaray', abbr:'GAL', country:'Turkey', flag:'🇹🇷',
+    espnId:2006, color:'#CC2200', textColor:'#FFCC00',
+    status:'eliminated', eliminatedAt:'Playoff',
+    probs:{ start:0.2, league:0.5 },
+    leaguePos:24, leaguePts:7
+  },
+  {
+    id:'atalanta', name:'Atalanta', abbr:'ATA', country:'Italy', flag:'🇮🇹',
+    espnId:1106, color:'#1E4188', textColor:'#FFFFFF',
+    status:'eliminated', eliminatedAt:'Playoff',
+    probs:{ start:1.5, league:1.8 },
+    leaguePos:14, leaguePts:11
+  },
+  {
+    id:'aston-villa', name:'Aston Villa', abbr:'AVL', country:'England', flag:'🏴󠁧󠁢󠁥󠁮󠁧󠁿',
+    espnId:362, color:'#670E36', textColor:'#95BFE5',
+    status:'eliminated', eliminatedAt:'Playoff',
+    probs:{ start:1.1, league:1.3 },
+    leaguePos:23, leaguePts:8
+  },
+
+  // ── LEAGUE PHASE EXITS ──
+  {
+    id:'rb-leipzig', name:'RB Leipzig', abbr:'RBL', country:'Germany', flag:'🇩🇪',
+    espnId:12322, color:'#DD0741', textColor:'#FFFFFF',
+    status:'eliminated', eliminatedAt:'League Phase',
+    probs:{ start:1.8, league:0 },
+    leaguePos:25, leaguePts:7
+  },
+  {
+    id:'psv', name:'PSV Eindhoven', abbr:'PSV', country:'Netherlands', flag:'🇳🇱',
+    espnId:172, color:'#E31E24', textColor:'#FFFFFF',
+    status:'eliminated', eliminatedAt:'League Phase',
+    probs:{ start:0.9, league:0 },
+    leaguePos:26, leaguePts:7
+  },
+  {
+    id:'napoli', name:'Napoli', abbr:'NAP', country:'Italy', flag:'🇮🇹',
+    espnId:113, color:'#087DC2', textColor:'#FFFFFF',
+    status:'eliminated', eliminatedAt:'League Phase',
+    probs:{ start:1.3, league:0 },
+    leaguePos:27, leaguePts:6
+  },
+  {
+    id:'brugge', name:'Club Brugge', abbr:'BRU', country:'Belgium', flag:'🇧🇪',
+    espnId:1114, color:'#1A3063', textColor:'#FFFFFF',
+    status:'eliminated', eliminatedAt:'League Phase',
+    probs:{ start:0.2, league:0 },
+    leaguePos:28, leaguePts:6
+  },
+  {
+    id:'lille', name:'LOSC Lille', abbr:'LIL', country:'France', flag:'🇫🇷',
+    espnId:null, color:'#CC0000', textColor:'#FFFFFF',
+    status:'eliminated', eliminatedAt:'League Phase',
+    probs:{ start:0.4, league:0 },
+    leaguePos:29, leaguePts:5
+  },
+  {
+    id:'athletic', name:'Athletic Club', abbr:'ATH', country:'Spain', flag:'🇪🇸',
+    espnId:null, color:'#CC0000', textColor:'#FFFFFF',
+    status:'eliminated', eliminatedAt:'League Phase',
+    probs:{ start:0.3, league:0 },
+    leaguePos:30, leaguePts:5
+  },
+  {
+    id:'salzburg', name:'RB Salzburg', abbr:'SAL', country:'Austria', flag:'🇦🇹',
+    espnId:null, color:'#EE1C25', textColor:'#FFFFFF',
+    status:'eliminated', eliminatedAt:'League Phase',
+    probs:{ start:0.1, league:0 },
+    leaguePos:31, leaguePts:4
+  },
+  {
+    id:'shakhtar', name:'Shakhtar Donetsk', abbr:'SHA', country:'Ukraine', flag:'🇺🇦',
+    espnId:null, color:'#FF6600', textColor:'#000000',
+    status:'eliminated', eliminatedAt:'League Phase',
+    probs:{ start:0.2, league:0 },
+    leaguePos:32, leaguePts:4
+  },
+  {
+    id:'red-star', name:'Red Star Belgrade', abbr:'RSB', country:'Serbia', flag:'🇷🇸',
+    espnId:null, color:'#CC0000', textColor:'#FFFFFF',
+    status:'eliminated', eliminatedAt:'League Phase',
+    probs:{ start:0.1, league:0 },
+    leaguePos:33, leaguePts:3
+  },
+  {
+    id:'young-boys', name:'Young Boys', abbr:'YBS', country:'Switzerland', flag:'🇨🇭',
+    espnId:null, color:'#1C3F8D', textColor:'#FFCC00',
+    status:'eliminated', eliminatedAt:'League Phase',
+    probs:{ start:0.05, league:0 },
+    leaguePos:34, leaguePts:2
+  },
+  {
+    id:'dinamo-zagreb', name:'Dinamo Zagreb', abbr:'DZG', country:'Croatia', flag:'🇭🇷',
+    espnId:null, color:'#004B8D', textColor:'#FFFFFF',
+    status:'eliminated', eliminatedAt:'League Phase',
+    probs:{ start:0.1, league:0 },
+    leaguePos:35, leaguePts:2
+  },
+  {
+    id:'sturm-graz', name:'Sturm Graz', abbr:'STG', country:'Austria', flag:'🇦🇹',
+    espnId:null, color:'222222', textColor:'#FFFFFF',
+    status:'eliminated', eliminatedAt:'League Phase',
+    probs:{ start:0.05, league:0 },
+    leaguePos:36, leaguePts:1
+  },
+];
+
+// =====================================================================
+// BRACKET DATA
+// =====================================================================
+const r16Matches = [
+  { t1:'Real Madrid',     t1id:'real-madrid', t2:'Chelsea',          t2id:'chelsea',    winner:'Real Madrid',     score:'4–1 agg' },
+  { t1:'Arsenal',         t1id:'arsenal',     t2:'Benfica',          t2id:'benfica',    winner:'Arsenal',         score:'3–0 agg' },
+  { t1:'Inter Milan',     t1id:'inter',       t2:'Ajax',             t2id:'ajax',       winner:'Inter Milan',     score:'3–1 agg' },
+  { t1:'Bayern Munich',   t1id:'bayern',      t2:'Juventus',         t2id:'juventus',   winner:'Bayern Munich',   score:'3–0 agg' },
+  { t1:'PSG',             t1id:'psg',         t2:'AC Milan',         t2id:'ac-milan',   winner:'PSG',             score:'5–0 agg' },
+  { t1:'Man City',        t1id:'man-city',    t2:'Feyenoord',        t2id:'feyenoord',  winner:'Man City',        score:'5–1 agg' },
+  { t1:'Liverpool',       t1id:'liverpool',   t2:'Dortmund',         t2id:'dortmund',   winner:'Liverpool',       score:'4–2 agg' },
+  { t1:'Atlético Madrid', t1id:'atletico',    t2:'Bayer Leverkusen', t2id:'leverkusen', winner:'Atlético Madrid', score:'2–0 agg' },
+];
+
+const qfMatches = [
+  { t1:'Real Madrid',     t1id:'real-madrid', t2:'Liverpool',       t2id:'liverpool', winner:'Real Madrid',     score:'3–2 agg' },
+  { t1:'Arsenal',         t1id:'arsenal',     t2:'Bayern Munich',   t2id:'bayern',    winner:'Arsenal',         score:'3–2 agg' },
+  { t1:'PSG',             t1id:'psg',         t2:'Man City',        t2id:'man-city',  winner:'PSG',             score:'2–1 agg' },
+  { t1:'Atlético Madrid', t1id:'atletico',    t2:'Inter Milan',     t2id:'inter',     winner:'Atlético Madrid', score:'1–0 agg' },
+];
+
+const sfMatches = [
+  { t1:'Real Madrid',     t1id:'real-madrid', t2:'PSG',             t2id:'psg',     winner:null, score:'1–0 (1L)', pending:true },
+  { t1:'Arsenal',         t1id:'arsenal',     t2:'Atlético Madrid', t2id:'atletico',winner:null, score:'2–1 (1L)', pending:true },
+];
+
+// =====================================================================
+// HELPERS
+// =====================================================================
+function getCurrentProb(team) {
+  const order = ['sf','qf','r16','league','start'];
+  for (const s of order) {
+    if (team.probs[s] !== undefined && team.probs[s] > 0) return team.probs[s];
+    if (team.probs[s] === 0 && s !== 'start') return 0;
+  }
+  return team.probs.start || 0;
+}
+
+function logoUrl(team) {
+  return team.espnId ? `https://a.espncdn.com/i/teamlogos/soccer/500/${team.espnId}.png` : null;
+}
+
+function teamById(id) { return teams.find(t => t.id === id); }
+
+function renderLogo(team, size=40, cls='team-logo') {
+  const url = logoUrl(team);
+  const style = `width:${size}px;height:${size}px`;
+  if (url) {
+    return `<img class="${cls}" src="${url}" alt="${team.name}" style="${style}"
+      onerror="this.style.display='none';this.nextElementSibling.style.display='flex'">
+      <div class="logo-badge" style="${style};background:${team.color};color:${team.textColor};display:none">${team.abbr}</div>`;
+  }
+  return `<div class="logo-badge" style="${style};background:${team.color};color:${team.textColor}">${team.abbr}</div>`;
+}
+
+function renderSmallLogo(team) {
+  const url = logoUrl(team);
+  if (url) {
+    return `<img class="b-logo" src="${url}" alt="${team.name}"
+      onerror="this.style.display='none';this.nextElementSibling.style.display='flex'">
+      <div class="b-logo-badge" style="background:${team.color};color:${team.textColor}">${team.abbr}</div>`;
+  }
+  return `<div class="b-logo-badge" style="background:${team.color};color:${team.textColor}">${team.abbr}</div>`;
+}
+
+function stageTag(team) {
+  if (team.status === 'active') return `<span class="stage-tag tag-sf">Semi-Final</span>`;
+  const map = { 'QF':'tag-qf','R16':'tag-r16','Playoff':'tag-po','League Phase':'tag-lp' };
+  const cls = map[team.eliminatedAt] || 'tag-lp';
+  const label = team.eliminatedAt === 'League Phase' ? 'League Phase' : `Out: ${team.eliminatedAt}`;
+  return `<span class="stage-tag ${cls}">${label}</span>`;
+}
+
+function probColor(val) {
+  if (val >= 20) return '#C9A227';
+  if (val >= 10) return '#3B82F6';
+  if (val >= 5)  return '#6366F1';
+  return '#6B7A99';
+}
+
+// =====================================================================
+// RENDER: SF SPOTLIGHT
+// =====================================================================
+function renderSFSpotlight() {
+  const sfTeams = teams.filter(t => t.status === 'active');
+  const html = sfTeams.map(t => {
+    const prob = getCurrentProb(t);
+    const url = logoUrl(t);
+    const logoHtml = url
+      ? `<img class="sf-logo" src="${url}" alt="${t.name}"
+           onerror="this.style.display='none';this.nextElementSibling.style.display='flex'">
+         <div class="sf-logo-badge" style="background:${t.color};color:${t.textColor};display:none">${t.abbr}</div>`
+      : `<div class="sf-logo-badge" style="background:${t.color};color:${t.textColor}">${t.abbr}</div>`;
+
+    return `<div class="sf-card">
+      <div style="position:relative">${logoHtml}</div>
+      <div class="sf-info">
+        <h2>${t.name}</h2>
+        <p>${t.flag} ${t.country}</p>
+        <p style="margin-top:4px;font-size:0.75rem;color:var(--muted)">vs ${t.sfOpponent}</p>
+        <p style="font-size:0.72rem;color:var(--gold);margin-top:2px">${t.sfScore}</p>
+      </div>
+      <div class="sf-prob">${prob.toFixed(1)}%</div>
+    </div>`;
+  }).join('');
+
+  document.getElementById('sf-spotlight-container').innerHTML =
+    `<div class="sf-spotlight">${html}</div>`;
+}
+
+// =====================================================================
+// RENDER: TEAMS LIST
+// =====================================================================
+function renderTeamsList() {
+  const sorted = [...teams].sort((a, b) => getCurrentProb(b) - getCurrentProb(a));
+  const maxProb = getCurrentProb(sorted[0]);
+
+  const stageKeys = ['start','league','r16','qf','sf'];
+  const stageShort = { start:'Start', league:'League', r16:'R16', qf:'QF', sf:'SF' };
+
+  let html = '';
+  let shownDivider = false;
+
+  sorted.forEach((team, i) => {
+    const prob = getCurrentProb(team);
+
+    if (!shownDivider && team.status === 'eliminated') {
+      html += `<div class="divider-label">── Eliminated ──</div>`;
+      shownDivider = true;
+    }
+
+    const pct = maxProb > 0 ? (prob / maxProb) * 100 : 0;
+    const barColor = probColor(prob);
+
+    const histHtml = stageKeys.map(s => {
+      const val = team.probs[s];
+      if (val === undefined) return '';
+      const isCurrent = team.status === 'active' && s === 'sf';
+      const isElim = val === 0;
+      const color = isCurrent ? 'var(--gold)' : isElim ? 'var(--red)' : 'var(--text)';
+      const display = isElim ? '✗' : val.toFixed(1) + '%';
+      return `<div class="ph-item">
+        <span class="ph-label">${stageShort[s]}</span>
+        <span class="ph-val" style="color:${color}">${display}</span>
+      </div>`;
+    }).join('');
+
+    html += `
+      <div class="team-card ${team.status === 'eliminated' ? 'eliminated' : ''}">
+        <div style="position:relative">
+          <span class="rank-num">${i + 1}</span>
+          ${renderLogo(team, 40)}
+        </div>
+        <div class="team-info">
+          <h3>${team.name}</h3>
+          <div class="team-meta">
+            <span class="team-flag">${team.flag}</span>
+            <span class="team-country">${team.country}</span>
+            ${stageTag(team)}
+          </div>
+          <div class="prob-history-row">${histHtml}</div>
+        </div>
+        <div class="prob-col">
+          <span class="prob-num" style="color:${prob > 0 ? barColor : 'var(--muted)'}">${prob > 0 ? prob.toFixed(1) + '%' : '—'}</span>
+          <div class="prob-bar-bg">
+            <div class="prob-bar-fill" style="width:${pct}%;background:${barColor}"></div>
+          </div>
+        </div>
+      </div>`;
+  });
+
+  document.getElementById('teams-list').innerHTML = html;
+}
+
+// =====================================================================
+// RENDER: BRACKET
+// =====================================================================
+function renderBracket() {
+  function matchHtml(m, pending) {
+    const t1 = teamById(m.t1id);
+    const t2 = teamById(m.t2id);
+    const t1Logo = t1 ? renderSmallLogo(t1) : '';
+    const t2Logo = t2 ? renderSmallLogo(t2) : '';
+
+    const t1Class = !pending && m.winner === m.t1 ? 'winner' : !pending && m.winner ? 'loser' : '';
+    const t2Class = !pending && m.winner === m.t2 ? 'winner' : !pending && m.winner ? 'loser' : '';
+
+    return `<div class="b-match ${pending ? 'b-pending' : ''}">
+      <div class="b-team ${t1Class}">
+        ${t1Logo}
+        <span>${m.t1}</span>
+        <span class="b-score">${!pending && m.winner === m.t1 ? m.score : pending ? m.score : ''}</span>
+      </div>
+      <div class="b-divider"></div>
+      <div class="b-team ${t2Class}">
+        ${t2Logo}
+        <span>${m.t2}</span>
+        <span class="b-score">${!pending && m.winner === m.t2 ? m.score : ''}</span>
+      </div>
+    </div>`;
+  }
+
+  document.getElementById('bracket-view').innerHTML = `
+    <div class="b-round">
+      <h3>Round of 16</h3>
+      <div class="b-matches">${r16Matches.map(m => matchHtml(m, false)).join('')}</div>
+    </div>
+    <div class="b-round">
+      <h3>Quarter-Finals</h3>
+      <div class="b-matches" style="margin-top:48px">${qfMatches.map(m => matchHtml(m, false)).join('')}</div>
+    </div>
+    <div class="b-round">
+      <h3>Semi-Finals &nbsp;<span style="color:var(--gold);font-size:0.65rem">● LIVE</span></h3>
+      <div class="b-matches" style="margin-top:144px">${sfMatches.map(m => matchHtml(m, true)).join('')}</div>
+    </div>
+  `;
+}
+
+// =====================================================================
+// RENDER: HISTORY TABLE
+// =====================================================================
+function renderHistory() {
+  const sorted = [...teams].sort((a, b) => {
+    const stageOrder = { 'active':0, 'QF':1, 'R16':2, 'Playoff':3, 'League Phase':4 };
+    const ao = a.status === 'active' ? 0 : stageOrder[a.eliminatedAt] || 5;
+    const bo = b.status === 'active' ? 0 : stageOrder[b.eliminatedAt] || 5;
+    if (ao !== bo) return ao - bo;
+    return getCurrentProb(b) - getCurrentProb(a);
+  });
+
+  const keys = ['start','league','r16','qf','sf'];
+  const labels = { start:'Start', league:'League Phase', r16:'Round of 16', qf:'Quarter-Finals', sf:'Semi-Finals' };
+
+  const thead = `<thead><tr>
+    <th>Team</th>
+    ${keys.map(k => `<th>${labels[k]}</th>`).join('')}
+    <th>Status</th>
+  </tr></thead>`;
+
+  const tbody = `<tbody>${sorted.map(team => {
+    const cells = keys.map(k => {
+      const val = team.probs[k];
+      if (val === undefined) return `<td style="color:var(--muted)">—</td>`;
+      if (val === 0) return `<td style="color:var(--red);font-weight:700">✗</td>`;
+      const intensity = Math.min(val / 36, 1);
+      const bg = `rgba(201,162,39,${(intensity * 0.5).toFixed(2)})`;
+      return `<td style="background:${bg};font-weight:${val > 8 ? 700 : 400}">${val.toFixed(1)}%</td>`;
+    }).join('');
+
+    return `<tr class="${team.status === 'eliminated' ? 'elim' : ''}">
+      <td>
+        <div class="hist-team-cell">
+          ${renderLogo(team, 26)}
+          <span style="font-size:0.83rem;${team.status === 'active' ? 'font-weight:700;color:var(--gold-light)' : ''}">${team.name}</span>
+        </div>
+      </td>
+      ${cells}
+      <td>${stageTag(team)}</td>
+    </tr>`;
+  }).join('')}</tbody>`;
+
+  document.getElementById('history-view').innerHTML = thead + tbody;
+}
+
+// =====================================================================
+// TAB SWITCHING
+// =====================================================================
+function showTab(name, btn) {
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  btn.classList.add('active');
+  document.querySelectorAll('[id^="pane-"]').forEach(p => p.style.display = 'none');
+  document.getElementById('pane-' + name).style.display = 'block';
+  if (name === 'bracket' && !document.getElementById('bracket-view').innerHTML) renderBracket();
+  if (name === 'history' && !document.getElementById('history-view').innerHTML) renderHistory();
+}
+
+// =====================================================================
+// INIT
+// =====================================================================
+renderSFSpotlight();
+renderTeamsList();
+</script>
+</body>
+</html>
